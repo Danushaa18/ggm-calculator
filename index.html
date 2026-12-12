@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GrowthGraph Dashboard</title>
+<meta name="claude:search" content="An analytics dashboard for a marketing agency's sales consultations. Enter a prospect's revenue, costs, funnel and investment figures in a side panel; charts show the profit bridge, sales funnel, growth scenario, 12-month revenue path, cash needs and a business health score with findings. Resembles a financial BI dashboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f4f6f3;--surf:#fff;--ink:#15201a;--mute:#5d6a63;--line:#dde3dd;--brand:#0f6b4f;--soft:#e0f0e8;--warn:#b4570a;--wsoft:#fbeedd;--bad:#b3261e;--bsoft:#fbe5e3;--blue:#2d5f9a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1411;--surf:#17201b;--ink:#e8efe9;--mute:#98a89f;--line:#2a3730;--brand:#4cc59a;--soft:#163a2c;--warn:#f0a35a;--wsoft:#3a2a14;--bad:#f28b82;--bsoft:#3d1b19;--blue:#7fb0ea;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1411;--surf:#17201b;--ink:#e8efe9;--mute:#98a89f;--line:#2a3730;--brand:#4cc59a;--soft:#163a2c;--warn:#f0a35a;--wsoft:#3a2a14;--bad:#f28b82;--bsoft:#3d1b19;--blue:#7fb0ea;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+.app{display:grid;grid-template-columns:300px 1fr;min-height:100vh}
+@media(max-width:900px){.app{grid-template-columns:1fr}}
+aside{background:var(--surf);border-right:1px solid var(--line);padding:16px;overflow-y:auto;max-height:100vh;position:sticky;top:0}
+@media(max-width:900px){aside{position:static;max-height:none;border:0;border-bottom:1px solid var(--line)}}
+main{padding:20px;min-width:0}
+h1{font:600 22px Fraunces,Georgia,serif;margin:0}
+h2{font:600 16px Fraunces,Georgia,serif;margin:0 0 10px}
+.mute{color:var(--mute);font-size:12px}
+details{border-top:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;font-weight:600;padding:4px 0}
+label{display:block;font-size:12px;color:var(--mute);margin:8px 0 2px}
+input,select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.pill{display:inline-block;padding:4px 10px;border-radius:99px;font-weight:600;font-size:12px;background:var(--soft);color:var(--brand)}
+.pill.warn{background:var(--wsoft);color:var(--warn)}.pill.bad{background:var(--bsoft);color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.k{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:12px}
+.k small{display:block;color:var(--mute);font-size:12px}.k b{font:600 21px Fraunces,Georgia,serif}.k i{font-style:normal;font-size:11px;color:var(--mute);display:block}
+.k.bad b{color:var(--bad)}.k.good b{color:var(--brand)}
+.g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-bottom:14px}
+@media(max-width:420px){.g{grid-template-columns:1fr}}
+.c{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--ink);font:11px Inter,sans-serif}svg .m{fill:var(--mute)}
+.f{padding:10px 12px;border-radius:6px;margin-bottom:8px;border-left:4px solid var(--warn);background:var(--wsoft)}
+.f.critical,.f.high{border-color:var(--bad);background:var(--bsoft)}.f.ok{border-color:var(--brand);background:var(--soft)}
+.f b{display:block}.f span{font-size:12px;color:var(--mute)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child{text-align:left;color:var(--mute)}
+.note{font-size:11px;color:var(--mute);margin-top:8px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:14px 4px;font:600 15px Inter,sans-serif;color:var(--ink);cursor:pointer}
+nav button::before{content:"\25B8";display:inline-block;width:20px;color:var(--mute)}
+nav button.on{color:var(--brand)}nav button.on::before{color:var(--brand)}
+nav button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.view{display:none}.view.on{display:block}
+.form .r2{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 14px}
+.b{background:var(--brand);color:var(--bg);border:0;border-radius:6px;padding:9px 16px;font:600 13px Inter,sans-serif;cursor:pointer}#rt td{text-align:right}#rt td:nth-child(-n+3){text-align:left;color:var(--ink)}#rt td:nth-child(3){color:var(--mute);font-size:12px}#rt th{text-align:left;padding:10px 4px 4px;font:600 13px Fraunces,serif;color:var(--brand)}#rt td:last-child{font-weight:600}.acts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.b.ghost{background:none;color:var(--brand);border:1px solid var(--brand)}.acts .b{padding:8px 12px}</style></head><body>
+<div class="app">
+<aside>
+<h1>GrowthGraph</h1><div class="mute" style="margin-bottom:10px">Inputs · ₹ excluding GST · the dashboard updates as you type</div><div class="acts"><button class="b ghost" id="clr">Clear sample values</button><button class="b ghost" id="rst">Restore samples</button></div><nav id="nav"><button data-v="0" class=on>Dashboard</button><button data-v="1">Business</button><button data-v="2">Costs and marketing</button><button data-v="3">Sales funnel (monthly)</button><button data-v="4">Growth scenario targets</button><button data-v="5">Investment</button><button data-v="6">Results (all formulas)</button></nav>
+</aside>
+<main>
+<section class="view on" id="v0">
+<div class="head"><div><h1 id="t"></h1><div class="mute" id="sub"></div></div><div id="qs"></div></div>
+<div class="kpis" id="kp"></div>
+<div class="g"><div class="c"><h2>Where each rupee of revenue goes</h2><div id="ch1"></div></div>
+<div class="c"><h2>Sales funnel and leakage</h2><div id="ch2"></div></div></div>
+<div class="g"><div class="c"><h2>Current vs projected scenario</h2><div id="ch3"></div><div class="note">Illustrative, not guaranteed. Assumes constant margin and unchanged fixed costs.</div></div>
+<div class="c"><h2>Revenue path to target</h2><div id="ch4"></div></div></div>
+<div class="g"><div class="c"><h2>Cash needed for the first 90 days</h2><div id="ch5"></div></div>
+<div class="c"><h2>Business health</h2><div id="ch6"></div></div></div>
+<div class="g"><div class="c"><h2>Findings and priorities</h2><div id="fd"></div></div>
+<div class="c"><h2>Recommended engagement</h2><div class="tw"><table id="pk"></table></div><div class="note">Indicative range. Final scope, price and margin need management approval before any proposal is sent.</div></div></div>
+</section>
+<section class="view" id="v1"><h1>Business</h1><div class="mute" style="margin-bottom:12px">Changes update the dashboard instantly.</div><div class="c form">
+<label>Business name</label><input id="bn" value="Sample Business Pvt Ltd">
+<label>Monthly net revenue, 3-month average</label><input id="rev" type="number" value="1000000">
+<div class="r2"><div><label>Gross sales (optional)</label><input id="gross" type="number" value="0"></div><div><label>Discounts</label><input id="disc" type="number" value="0"></div><div><label>Refunds</label><input id="refund" type="number" value="0"></div></div><div class="mute">If gross sales is above 0, net revenue = gross − discounts − refunds (REV01) and replaces the field above.</div><label>Desired monthly revenue</label><input id="des" type="number" value="1700000">
+<div class="r2"><div><label>Max monthly marketing budget</label><input id="budget" type="number" value="200000"></div><div><label>Capacity for more customers</label><select id="cap"><option>Yes</option><option>Partial</option><option>No</option></select></div>
+<div><label>Decision-maker present</label><select id="dm"><option>Yes</option><option>No</option></select></div><div><label>Six-month commitment</label><select id="six"><option>Yes</option><option>Unsure</option><option>No</option></select></div>
+<div><label>CRM and tracking</label><select id="crm"><option>Yes</option><option>Partial</option><option>No</option></select></div><div><label>Repeat purchase rate %</label><input id="rep" type="number" value="12"></div></div></div><div class="acts"><button class="b" data-go="6">Show results</button><button class="b ghost" data-go="0">View dashboard</button></div><h2 style="margin-top:18px">Live snapshot</h2><div class="kpis mini"></div></section><section class="view" id="v2"><h1>Costs and marketing</h1><div class="mute" style="margin-bottom:12px">Changes update the dashboard instantly.</div><div class="c form">
+<div class="r2"><div><label>Variable costs/month</label><input id="varc" type="number" value="600000"></div><div><label>Fixed costs/month</label><input id="fixed" type="number" value="150000"></div>
+<div><label>Paid ad spend</label><input id="ads" type="number" value="100000"></div><div><label>Current agency fee</label><input id="fee0" type="number" value="50000"></div><div><label>Direct cost of goods/services</label><input id="direct" type="number" value="450000"></div><div><label>Desired operating profit</label><input id="dprofit" type="number" value="300000"></div></div></div><div class="acts"><button class="b" data-go="6">Show results</button><button class="b ghost" data-go="0">View dashboard</button></div><h2 style="margin-top:18px">Live snapshot</h2><div class="kpis mini"></div></section><section class="view" id="v3"><h1>Sales funnel (monthly)</h1><div class="mute" style="margin-bottom:12px">Changes update the dashboard instantly.</div><div class="c form">
+<div class="r2"><div><label>Enquiries</label><input id="f0" type="number" value="1000"></div><div><label>Qualified</label><input id="f1" type="number" value="400"></div>
+<div><label>Appointments booked</label><input id="f2" type="number" value="200"></div><div><label>Attended</label><input id="f3" type="number" value="150"></div>
+<div><label>Paying customers</label><input id="f4" type="number" value="50"></div><div><label>Revenue per customer</label><input id="rpc" type="number" value="10000"></div><div><label>Completed transactions</label><input id="trans" type="number" value="100"></div><div><label>Purchases per customer per year</label><input id="freq" type="number" value="2"></div><div><label>Customer lifespan (years)</label><input id="life" type="number" value="2"></div></div></div><div class="acts"><button class="b" data-go="6">Show results</button><button class="b ghost" data-go="0">View dashboard</button></div><h2 style="margin-top:18px">Live snapshot</h2><div class="kpis mini"></div></section><section class="view" id="v4"><h1>Growth scenario targets</h1><div class="mute" style="margin-bottom:12px">Changes update the dashboard instantly.</div><div class="c form">
+<div class="r2"><div><label>Target cost per lead</label><input id="tcpl" type="number" value="80"></div><div><label>Target lead-to-sale %</label><input id="tcv" type="number" value="8"></div>
+<div><label>Target revenue/customer</label><input id="trpc" type="number" value="11000"></div><div><label>Proposed agency fee</label><input id="tfee" type="number" value="60000"></div>
+<div><label>Months to target</label><input id="mo" type="number" value="6"></div></div></div><div class="acts"><button class="b" data-go="6">Show results</button><button class="b ghost" data-go="0">View dashboard</button></div><h2 style="margin-top:18px">Live snapshot</h2><div class="kpis mini"></div></section><section class="view" id="v5"><h1>Investment</h1><div class="mute" style="margin-bottom:12px">Changes update the dashboard instantly.</div><div class="c form">
+<div class="r2"><div><label>Proposed ad budget</label><input id="adb" type="number" value="100000"></div><div><label>Costs replaced</label><input id="rpl" type="number" value="150000"></div>
+<div><label>Growth cash available</label><input id="cash" type="number" value="600000"></div><div><label>GST %</label><input id="gst" type="number" value="18"></div></div></div><div class="acts"><button class="b" data-go="6">Show results</button><button class="b ghost" data-go="0">View dashboard</button></div><h2 style="margin-top:18px">Live snapshot</h2><div class="kpis mini"></div></section><section class="view" id="v6"><h1>Results</h1><div class="mute" style="margin-bottom:10px">Every figure uses the formula IDs from your specification. N/A means the denominator is zero or the data is missing; unknown values are never invented.</div><div id="wn"></div><button class="b" id="cp">Copy all results</button> <span class="mute" id="cm"></span><div class="c tw" style="margin-top:12px"><table id="rt"></table></div></section></main></div>
+<script>
+const $=i=>document.getElementById(i),v=i=>parseFloat($(i).value)||0;
+const F=n=>isFinite(n)?(n<0?'−':'')+'₹'+Math.round(Math.abs(n)).toLocaleString('en-IN'):'N/A';
+const L=n=>!isFinite(n)?'N/A':(n<0?'−':'')+(Math.abs(n)>=1e7?'₹'+(Math.abs(n)/1e7).toFixed(2)+' Cr':Math.abs(n)>=1e5?'₹'+(Math.abs(n)/1e5).toFixed(1)+'L':F(Math.abs(n)));
+const P=n=>isFinite(n)?n.toFixed(1)+'%':'N/A';
+const SEG=[[1e7,'Enterprise','Custom'],[5e6,'Growth Partner','₹1.2L–₹2L'],[2.5e6,'Scaler','₹80K–₹1.2L'],[1e6,'Accelerator','₹50K–₹80K'],[5e5,'Foundation','₹30K–₹50K'],[4e5,'Conditional','Manual review'],[3e5,'Nurture','Requalify later'],[0,'Self-managed','Not eligible']];
+const K=(l,b,s='',c='')=>`<div class="k ${c}"><small>${l}</small><b>${b}</b><i>${s}</i></div>`;
+function hbar(rows,max){const h=rows.length*30+4;return`<svg viewBox="0 0 420 ${h}">`+rows.map((r,i)=>{const y=i*30+4,w=Math.max(2,Math.min(1,Math.abs(r.v)/max)*200);return`<text x="0" y="${y+15}">${r.l}</text><rect x="130" y="${y+3}" width="${w}" height="16" rx="3" fill="${r.c}"/><text x="${136+w}" y="${y+15}">${r.t}</text>`}).join('')+'</svg>'}
+function vbars(groups,names,cols,fmt){const mx=Math.max(1,...groups.flat().map(Math.abs));let s='<svg viewBox="0 0 420 200">',gw=420/groups.length;groups.forEach((g,i)=>{g.forEach((x,j)=>{const h=Math.max(0,x)/mx*140,bx=i*gw+gw/2-45+j*48;s+=`<rect x="${bx}" y="${160-h}" width="42" height="${h}" rx="3" fill="${cols[j]}"/><text x="${bx+21}" y="${154-h}" text-anchor="middle">${fmt(x)}</text>`});s+=`<text class="m" x="${i*gw+gw/2}" y="182" text-anchor="middle">${names[i]}</text>`});return s+'</svg>'}
+function calc(){
+const gross=v('gross'),rev=gross>0?gross-v('disc')-v('refund'):v('rev'),des=v('des'),varc=v('varc'),fixed=v('fixed'),ads=v('ads'),fee0=v('fee0'),rpc=v('rpc'),f=[0,1,2,3,4].map(i=>v('f'+i));
+const s=SEG.find(x=>rev>=x[0]),contrib=rev-varc,cm=rev?contrib/rev:NaN,mkt=ads+fee0,op=contrib-fixed-mkt,opm=rev?op/rev:NaN;
+const leads=f[0],cust=f[4],cac=cust?ads/cust:NaN,cpl=leads?ads/leads:NaN,conv=leads?cust/leads:NaN,roas=ads?cust*rpc/ads:NaN,be=cm>0?1/cm:NaN,foc=rpc*cm;
+// qualification
+let q=['Pre-qualified',''];
+if(rev<3e5)q=['Disqualified: revenue','bad'];else if(rev<4e5)q=['Nurture','warn'];else if(rev<5e5)q=['Conditional review','warn'];else if(v('budget')<80000)q=['Financially unqualified','bad'];else if($('dm').value=='No')q=['Decision pending','warn'];else if($('cap').value=='No')q=['Operational review','warn'];else if($('six').value!='Yes')q=['Commercial review','warn'];
+$('t').textContent=$('bn').value;$('sub').textContent=`${s[1]} segment · annualised ${L(rev*12)}`;$('qs').innerHTML=`<span class="pill ${q[1]}">${q[0]}</span>`;
+// kpis
+$('kp').innerHTML=K('Monthly revenue',L(rev),'Target '+L(des))+K('Contribution margin',P(cm*100),'Before marketing',cm<.3?'bad':'')+K('Operating profit',L(op),P(opm*100)+' margin',op<0?'bad':'good')+K('Marketing cost',L(mkt),P(rev?mkt/rev*100:NaN)+' of revenue')+K('Paid CAC',F(cac),'Break-even '+F(foc),cac>foc?'bad':'')+K('Cost per lead',F(cpl))+K('ROAS',isFinite(roas)?roas.toFixed(2)+'x':'N/A','Break-even '+(isFinite(be)?be.toFixed(2)+'x':'N/A'),roas<be?'bad':'');
+document.querySelectorAll('.mini').forEach(e=>e.innerHTML=$('kp').innerHTML);
+// ch1
+$('ch1').innerHTML=hbar([{l:'Net revenue',v:rev,t:L(rev),c:'var(--blue)'},{l:'Variable costs',v:varc,t:L(varc),c:'var(--warn)'},{l:'Fixed costs',v:fixed,t:L(fixed),c:'var(--warn)'},{l:'Marketing',v:mkt,t:L(mkt),c:'var(--warn)'},{l:'Operating profit',v:op,t:L(op),c:op<0?'var(--bad)':'var(--brand)'}],Math.max(rev,1));
+// ch2 funnel
+const nm=['Enquiries','Qualified','Booked','Attended','Customers'],tg=[0,40,50,75,20];let rows=[],worst=-1,wg=1;
+for(let i=0;i<5;i++){const r=i?(f[i-1]?f[i]/f[i-1]*100:NaN):100;if(i&&isFinite(r)&&r/tg[i]<wg){wg=r/tg[i];worst=i}rows.push(r)}
+$('ch2').innerHTML=hbar(nm.map((n,i)=>({l:n,v:f[i],t:f[i]+(i?` (${P(rows[i])})`:''),c:i===worst&&wg<1?'var(--bad)':'var(--brand)'})),Math.max(f[0],1))+`<div class="note">Overall lead-to-sale ${P(conv*100)}. ${worst>0&&wg<1?`Biggest gap to target: ${nm[worst]} stage (${P(rows[worst])} vs ${tg[worst]}% reference).`:'No stage is below the reference targets.'}</div>`;
+// scenario
+const sim=(cp,cv,r,fe)=>{const ld=cp?ads/cp:NaN,cu=ld*cv,rv=cu*r;return{ld,cu,rv,ct:rv*cm-ads-fe}};
+const A=sim(cpl,conv,rpc,fee0),B=sim(v('tcpl'),v('tcv')/100,v('trpc'),v('tfee')),dRev=B.rv-A.rv,dCt=B.ct-A.ct;
+$('ch3').innerHTML=vbars([[A.rv,B.rv],[A.ct,B.ct]],['Acquisition revenue','Contribution after marketing'],['var(--blue)','var(--brand)'],L)+`<div class="note">Current: ■ blue, first bar · Projected: ■ green, second bar. Extra revenue ${L(dRev)}, extra contribution ${L(dCt)} a month.</div>`;
+// path
+const mo=Math.max(1,v('mo')),pr=rev+dRev,pts=[],N=12;let svg='<svg viewBox="0 0 420 200">';const mx=Math.max(des,pr,rev)*1.1||1,X=i=>30+i*(380/N),Y=x=>170-x/mx*150;
+const line=(fn,c,d)=>{let p='';for(let i=0;i<=N;i++)p+=(i?'L':'M')+X(i)+','+Y(fn(i));return`<path d="${p}" fill="none" stroke="${c}" stroke-width="2.5" ${d?'stroke-dasharray="5 4"':''}/>`};
+svg+=line(i=>rev,'var(--mute)',1)+line(i=>rev+(pr-rev)*Math.min(1,i/mo),'var(--brand)')+line(i=>des,'var(--blue)',1);
+for(let i=0;i<=N;i+=3)svg+=`<text class="m" x="${X(i)}" y="190" text-anchor="middle">M${i}</text>`;
+$('ch4').innerHTML=svg+`<text x="34" y="14" class="m">Grey: current · Green: projected ramp · Blue: desired ${L(des)}</text></svg><div class="note">Projected month-${mo} revenue ${L(pr)}${pr<des?`, ${L(des-pr)} short of the desired level.`:', at or above the desired level.'}</div>`;
+// cash
+const fee=v('tfee'),adb=v('adb'),g=v('gst')/100,adv=fee*3*(1+g),med=adb*3*(1+g),req=adv+med,cash=v('cash'),sh=Math.max(0,req-cash);
+$('ch5').innerHTML=hbar([{l:'Agency advance + GST',v:adv,t:L(adv),c:'var(--blue)'},{l:'3 months ads + GST',v:med,t:L(med),c:'var(--blue)'},{l:'Total required',v:req,t:L(req),c:'var(--warn)'},{l:'Cash available',v:cash,t:L(cash),c:'var(--brand)'}],Math.max(req,cash,1))+`<div class="note">${sh?`Funding shortfall ${F(sh)}.`:`Covered with ${F(cash-req)} to spare.`} Six-month agency contract ${F(fee*6)} excl. GST. GST is treated as a cash requirement.</div>`;
+// health
+const sc=(x,t,m)=>m*(isFinite(x/t)?Math.max(0,Math.min(1,x/t)):0),ql={Yes:1,Partial:.5,No:0},cr=ql[$('crm').value],cp=ql[$('cap').value];
+const H=[['Financial',25,sc(opm,.15,10)+sc(cm,.4,8)+sc(cash,req||1,7)],['Acquisition',20,sc(foc,cac,10)+sc(roas,be,5)+(ads&&cust?5:0)],['Conversion',20,sc(conv,.1,10)+sc(f[3]/(f[2]||1),.75,5)+5*cr],['Retention',15,sc(v('rep'),20,15)],['Scaling',10,5*cp+(sh?0:5)],['Systems',10,10*cr]];
+const tot=H.reduce((a,x)=>a+x[2],0),cls=tot<40?'Critical improvements':tot<60?'Foundation required':tot<75?'Optimisation opportunity':tot<90?'Ready for controlled scaling':'Advanced readiness';
+const filled=['rev','varc','fixed','ads','f0','f4','rpc','cash'].filter(i=>v(i)>0).length/8*100,ang=Math.PI*tot/100,cx=110,cy=100;
+$('ch6').innerHTML=`<svg viewBox="0 0 420 140"><path d="M20,100 A90,90 0 0 1 200,100" fill="none" stroke="var(--line)" stroke-width="14"/><path d="M20,100 A90,90 0 0 1 ${cx-90*Math.cos(ang)},${cy-90*Math.sin(ang)}" fill="none" stroke="${tot<40?'var(--bad)':tot<60?'var(--warn)':'var(--brand)'}" stroke-width="14"/><text x="110" y="98" text-anchor="middle" style="font:600 30px Fraunces,serif">${Math.round(tot)}</text><text x="110" y="124" text-anchor="middle" class="m">${cls}</text>`+H.map((h,i)=>`<text x="240" y="${i*22+16}">${h[0]}</text><rect x="310" y="${i*22+6}" width="${h[2]/h[1]*90}" height="10" rx="3" fill="var(--brand)"/><text class="m" x="${312+h[2]/h[1]*90}" y="${i*22+16}">${Math.round(h[2])}/${h[1]}</text>`).join('')+`</svg><div class="note">Data completeness ${Math.round(filled)}%. ${filled<80?'Provisional diagnosis only.':''} A high score never overrides a cash shortfall or negative margin.</div>`;
+
+const tr=v('trans'),dc=v('direct'),dp=v('dprofit'),fr=v('freq'),lf=v('life'),D=(a,b)=>b?a/b:NaN;
+const cur=x=>['f',x],pc=x=>['p',x],xx=x=>['x',x],nn=x=>['n',x];
+const incr=fee+adb-v('rpl'),opU=op-incr,fut=mkt-v('rpl')+fee+adb,ltv=rpc*fr*lf,ltvc=ltv*cm,mcp=rpc*cm*fr/12,gap=des-rev,cpa=cm*rev/(tr||NaN);
+const R=[['Revenue'],
+['REV01','Net revenue','Gross − discounts − refunds',cur(rev)],['REV02','Average order value','Net revenue ÷ transactions',cur(D(rev,tr))],['REV05','Annualised revenue','Monthly revenue × 12',cur(rev*12)],['REV06','Revenue gap','Desired − current revenue',cur(gap)],['REV07','Required revenue growth','Gap ÷ current × 100',pc(D(gap,rev)*100)],['REV08','Compounded monthly growth needed','[(Target ÷ current)^(1÷months) − 1] × 100',pc(rev>0&&mo>0?(Math.pow(des/rev,1/mo)-1)*100:NaN)],
+['Profitability'],['PROF01','Gross profit','Net revenue − direct costs',cur(rev-dc)],['PROF02','Gross margin','Gross profit ÷ revenue × 100',pc(D(rev-dc,rev)*100)],['PROF03','Contribution before marketing','Revenue − variable costs',cur(contrib)],['PROF04','Contribution margin','Contribution ÷ revenue × 100',pc(cm*100)],['PROF05','Contribution after variable marketing','Contribution − ad spend',cur(contrib-ads)],['PROF06','Operating profit','Contribution − fixed − agency fee − ads',cur(op)],['PROF07','Operating margin','Operating profit ÷ revenue × 100',pc(opm*100)],['PROF08','Contribution per transaction','Contribution ÷ transactions',cur(D(contrib,tr))],
+['Acquisition'],['ACQ01','Cost per lead','Ad spend ÷ leads',cur(cpl)],['ACQ02','Cost per qualified lead','Ad spend ÷ qualified leads',cur(D(ads,f[1]))],['ACQ03','Cost per appointment','Ad spend ÷ appointments booked',cur(D(ads,f[2]))],['ACQ04','Cost per attended appointment','Ad spend ÷ attended',cur(D(ads,f[3]))],['ACQ05','Paid media CAC','Ad spend ÷ new customers',cur(cac)],['ACQ06','Fully loaded paid CAC','(Ads + agency fee) ÷ new customers',cur(D(mkt,cust))],['ACQ08','ROAS','Attributed revenue ÷ ad spend',xx(roas)],['ACQ09','MER','Total revenue ÷ ad spend',xx(D(rev,ads))],['ACQ10','Marketing cost ratio','Marketing ÷ revenue × 100',pc(D(mkt,rev)*100)],['ACQ11','Acquisition profitability','First-order contribution − CAC',cur(foc-cac)],
+['Conversion'],['CON01','Lead qualification rate','Qualified ÷ leads × 100',pc(D(f[1],f[0])*100)],['CON03','Appointment booking rate','Booked ÷ qualified × 100',pc(D(f[2],f[1])*100)],['CON04','Attendance rate','Attended ÷ booked × 100',pc(D(f[3],f[2])*100)],['CON05','Sales closing rate','Customers ÷ attended × 100',pc(D(f[4],f[3])*100)],['CON06','Overall lead-to-sale','Customers ÷ leads × 100',pc(conv*100)],
+['Lifetime value'],['RET05','Revenue-based LTV','AOV × annual frequency × lifespan',cur(ltv)],['RET06','Contribution-based LTV','Revenue LTV × contribution margin',cur(ltvc)],['RET07','LTV:CAC ratio','Contribution LTV ÷ CAC',xx(D(ltvc,cac))],['RET08','CAC payback (months)','CAC ÷ monthly contribution per customer',nn(D(cac,mcp))],
+['Break-even'],['BE01','First-order break-even CAC','First-order contribution before acquisition',cur(foc)],['BE03','Break-even ROAS','1 ÷ contribution margin',xx(be)],['BE04','Maximum allowable CPL','Target CAC × conversion',cur(foc*conv)],['BE06','Operating break-even revenue','(Fixed + marketing) ÷ contribution margin',cur(cm>0?(fixed+mkt)/cm:NaN)],['BE07','Revenue for desired profit','(Fixed + marketing + desired profit) ÷ margin',cur(cm>0?(fixed+mkt+dp)/cm:NaN)],['BE08','Break-even sales volume','(Fixed + marketing) ÷ contribution per sale',nn(cm>0&&tr?(fixed+mkt)/(rev/tr*cm):NaN)],
+['Growth forecast'],['GR01','Additional customers required','Revenue gap ÷ revenue per customer',nn(Math.ceil(D(gap,rpc)))],['GR02','Required leads','Customers ÷ lead-to-sale rate',nn(Math.ceil(D(D(gap,rpc),conv)))],['GR03','Required advertising budget','Required customers × paid CAC',cur(D(gap,rpc)*cac)],['GR04','Projected leads','Ad budget ÷ target CPL',nn(D(adb,v('tcpl')))],['GR05','Projected paying customers','Leads × target conversion',nn(D(adb,v('tcpl'))*v('tcv')/100)],['GR06','Projected acquisition revenue','Customers × target revenue per customer',cur(D(adb,v('tcpl'))*v('tcv')/100*v('trpc'))],
+['Investment feasibility'],['FE01','Current operating profit','Contribution − fixed − existing marketing',cur(op)],['FE02','New marketing investment','Agency fee + advertising',cur(fee+adb)],['FE03','Total future marketing investment','Continuing + new marketing',cur(fut)],['FE04','Incremental marketing investment','Future − existing marketing',cur(fut-mkt)],['FE05','Operating profit at unchanged revenue','Current profit − incremental investment',cur(opU)],['FE06','Additional revenue to preserve profit','Positive incremental investment ÷ margin',cur(cm>0?Math.max(0,incr)/cm:NaN)],['FE07','Additional revenue for target profit','Max(0, desired − profit at unchanged) ÷ margin',cur(cm>0?Math.max(0,(dp-opU)/cm):NaN)],['FE08','Projected operating profit at desired revenue','Current profit + incremental contribution − incremental investment',cur(op+gap*cm-incr)],['FE09','Marketing investment ratio','Future marketing ÷ desired revenue × 100',pc(D(fut,des)*100)],
+['Six-month cash commitment'],['CASH01','Six-month agency contract','Monthly fee × 6',cur(fee*6)],['CASH02','Initial advance (50%)','Contract × 50%',cur(fee*3)],['CASH03','Initial agency payment incl. GST','Advance × (1 + GST)',cur(fee*3*(1+g))],['CASH04','First 90-day media incl. GST','Ad budget × 3 × (1 + GST)',cur(med)],['CASH05','First 90-day cash requirement','Agency payment + media',cur(req)],['CASH06','Six-month marketing commitment','(Contract + 6 months media) × (1 + GST)',cur((fee*6+adb*6)*(1+g))],['CASH07','Funding shortfall','Max(0, required − available)',cur(sh)],['CASH08','Marketing cash coverage','Available ÷ required × 100',pc(D(cash,req)*100)]];
+const fm=(t,x)=>!isFinite(x)?'N/A':t=='f'?F(x):t=='p'?x.toFixed(1)+'%':t=='x'?x.toFixed(2)+'x':x.toLocaleString('en-IN',{maximumFractionDigits:1});
+$('rt').innerHTML=R.map(r=>r.length==1?`<tr><th colspan="4">${r[0]}</th></tr>`:`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${fm(r[3][0],r[3][1])}</td></tr>`).join('');
+window.RT=R.map(r=>r.length==1?r[0]:[r[0],r[1],fm(r[3][0],r[3][1])].join('\t')).join('\n');
+const W=[];if(!rev)W.push('Missing revenue: insufficient data.');if(ads&&!cust)W.push('Zero acquired customers: CAC unavailable. Acquisition warning.');if(conv>1)W.push('Conversion exceeds 100%: inconsistent cohort or data.');if(f.some((x,i)=>i&&x>f[i-1]))W.push('A funnel stage exceeds the previous stage: validate counts.');if(cm<=0)W.push('Contribution margin is zero or negative: break-even is unavailable or infeasible.');if(op<0)W.push('Negative operating profit: financial risk flagged.');if(sh)W.push(`Funding shortfall of ${F(sh)} against allocated cash.`);if(des<=rev)W.push('Desired revenue is not above current revenue.');if(mo<=0)W.push('Target timeline must be above zero.');
+$('wn').innerHTML=W.map(x=>`<div class="f">${x}</div>`).join('');
+// findings
+const fi=[];const add=(sv,t,d)=>fi.push(`<div class="f ${sv}"><b>${t}</b><span>${sv.toUpperCase()} · ${d}</span></div>`);
+if(cm<=0)add('critical','Negative contribution margin','Break-even unavailable. Review variable costs.');
+if(op<0)add('critical','Operating loss','Review costs and acquisition economics before scaling.');
+if(cac>foc)add('high','CAC above first-order contribution',`CAC ${F(cac)} vs contribution ${F(foc)}. Improve CAC, price or validate lifetime value.`);
+if(worst>0&&wg<1)add('high',`${nm[worst]} stage leaks most`,`${P(rows[worst])} against a ${tg[worst]}% reference. Review follow-up and qualification.`);
+if(sh)add('high','Growth funding shortfall',`${F(sh)} short for the first 90 days. Phase the investment or reduce scope.`);
+if(v('rep')<20)add('medium','Repeat revenue opportunity','Repeat rate below the 20% reference. Evaluate retention campaigns.');
+if(cr<1)add('medium','Tracking gap','Incomplete CRM or tracking limits attribution claims.');
+if(des>rev*1.8)add('medium','Ambitious target',`Needs ${P((des/rev-1)*100)} growth. Check capacity before committing.`);
+$('fd').innerHTML=fi.join('')||'<div class="f ok"><b>No critical flags</b><span>Based on the entered figures.</span></div>';
+$('pk').innerHTML=[['Segment',s[1]],['Indicative fee',s[2]+' / month'],['Proposed fee',F(fee)],['Six-month contract',F(fee*6)],['50% advance incl. GST',F(fee*3*(1+g))],['Total future marketing',F(fee+adb)+' / month'],['Extra revenue to preserve profit',cm>0?F(Math.max(0,fee+adb-v('rpl'))/cm):'N/A'],['Projected profit at desired revenue',F(op+(des-rev)*cm-(fee+adb-v('rpl')))]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+function rpl(){return 0}
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v'+b.dataset.v));scrollTo(0,0)});
+const DEF={};document.querySelectorAll('input,select').forEach(e=>DEF[e.id]=e.value);
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>document.querySelector('#nav button[data-v="'+b.dataset.go+'"]').click());
+$('clr').onclick=()=>{document.querySelectorAll('input').forEach(e=>e.value='');document.querySelectorAll('select').forEach(e=>e.selectedIndex=0);calc();document.querySelector('#nav button[data-v="1"]').click()};
+$('rst').onclick=()=>{for(const k in DEF)if($(k))$(k).value=DEF[k];calc()};
+$('cp').onclick=()=>{const t=document.createElement('textarea');t.value=window.RT;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();$('cm').textContent=ok?'Copied. Paste into Sheets or Excel.':'Copy was blocked. Select the table and copy manually.'};
+document.addEventListener('input',calc);calc();
+</script></body></html>
